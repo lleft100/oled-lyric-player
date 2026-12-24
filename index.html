@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OLED Lyric Player</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header>
+<b>
+<svg viewBox="0 0 24 24">
+<path stroke-width="3" d="M2 9v6M7 5v14M12 1v22M17 6v12M22 9v6"/>
+</svg> OLED PLAYER</b>
+<div class="row">
+<i class="led">
+</i>
+<span id="state">STANDBY</span>
+<button id="full" aria-label="Toggle fullscreen">
+</button>
+</div>
+</header>
+
+<nav>
+<button id="coded" aria-pressed="true">Sing along</button>
+<button id="original" aria-pressed="false">Visuals only</button>
+</nav>
+<article>
+<div id="cover">
+<strong id="track">OLED LYRIC PLAYER</strong>
+<br>
+<small>LOCAL AUDIO</small>
+</div>
+<div id="lyrics" hidden>
+<div id="words">
+</div>
+<div id="next">
+</div>
+</div>
+</article>
+<canvas id="art" aria-label="Pixel moon over a mountain river">
+</canvas>
+<section>
+<div class="mix">
+<select id="preset" aria-label="Playback preset">
+<option value="1">Original</option>
+<option value=".8">Slowed + reverb</option>
+<option value="1.25">Sped up</option>
+<option disabled value="custom">Custom mix</option>
+</select>
+<label>Speed <input id="speed" type="range" min=".5" max="2" step=".05" value="1">
+<output id="rate">1.00×</output>
+</label>
+<label>Reverb <input id="room" type="range" min="0" max="100" value="0">
+<output id="amount">0%</output>
+</label>
+</div>
+<div class="row">
+<span id="now">0:00</span>
+<input type="range" id="seek" aria-label="Seek" min="0" max="1" step=".01" value="0">
+<span id="end">0:00</span>
+</div>
+<div class="controls">
+<button id="loop" aria-label="Repeat" aria-pressed="false">
+</button>
+<button id="back" aria-label="Back 10 seconds">
+</button>
+<button id="play" aria-label="Play">
+</button>
+<button id="forward" aria-label="Forward 10 seconds">
+</button>
+<button id="mute" aria-label="Mute">
+</button>
+</div>
+</section>
+
+<footer>
+<div class="row">
+<button id="choose">+ Audio</button>
+<button id="timing">+ Lyrics</button>
+<input type="file" accept="audio/*" id="file" hidden>
+<input type="file" accept=".json" id="json" hidden>
+</div>
+<button id="language" aria-label="Switch lyric script">Tanglish</button>
+<span role="status" id="status">
+</span>
+<div class="row">VOL<input type="range" aria-label="Volume" id="vol" value="75">
+</div>
+</footer>
+</main>
+<audio id="song" preload="auto">
+</audio>
+<script src="player.js">
+</script>
+</html>
