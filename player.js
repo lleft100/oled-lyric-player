@@ -15,7 +15,7 @@ let i=cues.findLastIndex(c=>c[0][0]<=sec),cue=cues[i],show=mode&&!!cue?.[1],key=
 if(previous!==key){
 previous=key;active=-1
 $('cover').hidden=show;$('lyrics').hidden=!show
-$('status').textContent=!raw.src?'Choose audio to begin':!cues.length?'Optional lyrics • JSON':show?'Sing along':'Visuals'
+$('status').textContent=!raw.src?'Choose audio to begin':!cues.length?'No synced lyrics':!mode?'Visuals':show?'Sing along':cues[i+1]?'Lyrics • '+clock(cues[i+1][0][0]):'Outro'
 if(show){
 let w=$('words');w.lang=script===2?'ta':'ta-Latn';w.replaceChildren()
 cue[script].split(' ').forEach((word,j)=>{let span=document.createElement('span');span.textContent=word;if(j)w.append(' ');w.append(span)})
@@ -71,27 +71,8 @@ function ready(ok){
 }
 ready(false)
 
-let url
-$('choose').onclick=()=>$('file').click()
-$('timing').onclick=()=>$('json').click()
-$('file').onchange=e=>{
- const file=e.target.files[0]
- if(!file)return
- raw.pause()
- if(url)URL.revokeObjectURL(url)
- ready(false)
- raw.src=url=URL.createObjectURL(file)
- $('track').textContent=file.name
- previous=''
- e.target.value=''
-}
-raw.onerror=()=>{ready(false);$('state').textContent='ERROR';$('status').textContent='Try another audio format'}
-$('json').onchange=async e=>{
- const f=e.target.files[0]
- if(!f)return
- e.target.value=''
- try{
-  const data=JSON.parse(await f.text())
+let url, selection=0
+function validate(data){
   let last=-1
   if(!Array.isArray(data)||!data.length)throw Error()
   for(const row of data){
@@ -103,10 +84,60 @@ $('json').onchange=async e=>{
    }
    if([latin,tamil].some(line=>line.split(' ').length!==times.length))throw Error()
   }
-  cues=data
-  previous=''
-  $('coded').click()
-  $('timing').textContent='Lyrics ✓'
+
+  return data
+}
+// Read the player's timed-text tag from ID3v2.3. Skip unrelated metadata.
+async function songLyrics(file){
+ const bytes=new Uint8Array(await file.slice(0,1024*1024).arrayBuffer())
+ const view=new DataView(bytes.buffer)
+ const str=(a,b)=>new TextDecoder().decode(bytes.subarray(a,b))
+ if(bytes.length>=10 && str(0,3)==='ID3' && bytes[3]===3){
+  const limit=Math.min(bytes.length,10+bytes.slice(6,10).reduce((n,v)=>n*128+v,0))
+  for(let pos=10;pos+10<=limit && bytes[pos];){
+   const begin=pos+10, end=begin+view.getUint32(pos+4)
+   if(end>limit)break
+   if(str(pos,pos+4)==='PRIV' && str(begin,begin+15)==='oled-lyrics-v1\0'){
+    return validate(JSON.parse(str(begin+15,end)))
+   }
+   pos=end
+  }
+ }
+ // Local fallback
+ return []
+}
+function setLyrics(data){
+ cues=data
+ previous=''
+ $('timing').textContent=cues.length?'Lyrics ✓':'+ Lyrics'
+ if(cues.length)$('coded').click()
+ sync(position())
+}
+$('choose').onclick=()=>$('file').click()
+$('timing').onclick=()=>$('json').click()
+$('file').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ const id=++selection
+ e.target.value=''
+ raw.pause()
+ if(url)URL.revokeObjectURL(url)
+ ready(false)
+ raw.src=url=URL.createObjectURL(file)
+ $('track').textContent=file.name
+ setLyrics([])
+ const data=await songLyrics(file).catch(()=>[])
+ if(id===selection)setLyrics(data)
+}
+raw.onerror=()=>{ready(false);$('state').textContent='ERROR';$('status').textContent='Try another audio format'}
+$('json').onchange=async e=>{
+ const f=e.target.files[0]
+ if(!f)return
+ const id=++selection
+ e.target.value=''
+ try{
+  const data=validate(JSON.parse(await f.text()))
+  if(id===selection)setLyrics(data)
  }catch{alert('Use the timed JSON format in README.md.')}
 }
 function state(){
